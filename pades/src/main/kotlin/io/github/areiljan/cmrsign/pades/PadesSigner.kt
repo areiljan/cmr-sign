@@ -1,5 +1,6 @@
 package io.github.areiljan.cmrsign.pades
 
+import io.github.areiljan.cmrsign.SignatureAlgorithm
 import io.github.areiljan.cmrsign.SignerIdentity
 import io.github.areiljan.cmrsign.SigningProvider
 import org.apache.pdfbox.pdmodel.PDDocument
@@ -15,6 +16,7 @@ import org.bouncycastle.asn1.ess.SigningCertificateV2
 import org.bouncycastle.asn1.nist.NISTObjectIdentifiers
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier
+import org.bouncycastle.asn1.x9.X9ObjectIdentifiers
 import org.bouncycastle.cert.jcajce.JcaCertStore
 import org.bouncycastle.cms.CMSAttributeTableGenerator
 import org.bouncycastle.cms.CMSProcessableByteArray
@@ -39,7 +41,10 @@ class PadesSigner private constructor(
 ) {
     constructor(privateKey: PrivateKey, certificateChain: List<X509Certificate>) : this(
         certificateChain,
-        { JcaContentSignerBuilder("SHA256withRSA").setProvider(BouncyCastleProvider.PROVIDER_NAME).build(privateKey) },
+        {
+            JcaContentSignerBuilder(SignatureAlgorithm.forCertificate(certificateChain.first()).jcaName)
+                .setProvider(BouncyCastleProvider.PROVIDER_NAME).build(privateKey)
+        },
     )
 
     init {
@@ -105,22 +110,28 @@ class PadesSigner private constructor(
     private class ProviderContentSigner(
         private val provider: SigningProvider,
         private val session: String,
+        private val algorithm: SignatureAlgorithm,
     ) : ContentSigner {
         private val buffer = ByteArrayOutputStream()
 
         override fun getOutputStream() = buffer
 
-        override fun getAlgorithmIdentifier() =
-            AlgorithmIdentifier(PKCSObjectIdentifiers.sha256WithRSAEncryption, DERNull.INSTANCE)
+        override fun getAlgorithmIdentifier() = when (algorithm) {
+            SignatureAlgorithm.RSA_SHA256 -> AlgorithmIdentifier(PKCSObjectIdentifiers.sha256WithRSAEncryption, DERNull.INSTANCE)
+            SignatureAlgorithm.ECDSA_SHA256 -> AlgorithmIdentifier(X9ObjectIdentifiers.ecdsa_with_SHA256)
+        }
 
-        override fun getSignature(): ByteArray = provider.sign(session, buffer.toByteArray())
+        override fun getSignature(): ByteArray = provider.sign(session, buffer.toByteArray()).let {
+            if (algorithm == SignatureAlgorithm.ECDSA_SHA256) EcdsaSignature.toDer(it) else it
+        }
     }
 
     companion object {
         @JvmStatic
         fun forProvider(provider: SigningProvider, session: String, identity: SignerIdentity): PadesSigner {
             require(identity.certificateChain.isNotEmpty()) { "signer identity must contain a certificate chain" }
-            return PadesSigner(identity.certificateChain) { ProviderContentSigner(provider, session) }
+            val algorithm = SignatureAlgorithm.forCertificate(identity.certificateChain.first())
+            return PadesSigner(identity.certificateChain) { ProviderContentSigner(provider, session, algorithm) }
         }
     }
 }

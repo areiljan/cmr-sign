@@ -21,7 +21,7 @@ flowchart LR
 
 ## What works
 
-- **Sign** a PDF as PAdES B-B through any `SigningProvider`; the CSC v1 adapter supports implicit credentials and credentials that need an OTP.
+- **Sign** a PDF as PAdES B-B through any `SigningProvider` with an RSA or ECDSA (P-256, P-384) key; the algorithm follows the signer's certificate. The CSC v1 adapter supports implicit credentials and credentials that need an OTP.
 - **Authorize** with the signer: a session is `PENDING` until `authorize(session, otp)`, expires, and fails on a rejected OTP.
 - **Bind** the certificate to the expected signer: `SignerIdentity.isBoundTo(name)` compares the CN; the demo refuses to sign on a mismatch.
 - **Ad hoc signers** (demo): a single-use, expiring link plus a 6-digit code, locked after 3 wrong codes.
@@ -110,7 +110,8 @@ Platform routes need `X-Api-Key`; `/api/links/*` and `/health` are public.
 - [x] Ad hoc link and code flow (demo)
 - [x] Organisational seal through the same pipeline (`SignerKind.ORGANISATION`)
 - [x] EU LOTL trust source, online OCSP/CRL
-- [ ] CSC `oauth2code` redirect, PIN credentials, algorithm selection
+- [x] Signature algorithm from the signer's key (RSA, ECDSA)
+- [ ] CSC `oauth2code` redirect, PIN credentials
 - [ ] Positive eFTI status with a trusted-list certificate
 - [ ] Webhooks, OpenAPI description
 

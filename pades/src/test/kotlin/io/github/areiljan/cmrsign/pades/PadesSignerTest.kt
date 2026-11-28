@@ -4,6 +4,7 @@ import ch.tutteli.atrium.api.fluent.en_GB.toBeGreaterThan
 import ch.tutteli.atrium.api.fluent.en_GB.toEqual
 import ch.tutteli.atrium.api.verbs.expect
 import io.github.areiljan.cmrsign.certificate
+import io.github.areiljan.cmrsign.ecKeyPair
 import io.github.areiljan.cmrsign.keyPair
 import io.github.areiljan.cmrsign.unsignedPdf
 import org.apache.pdfbox.pdmodel.PDDocument
@@ -54,6 +55,16 @@ class PadesSignerTest {
 
         expect(cmsOf(signed).signerInfos.signers.single().signedAttributes.get(CMSAttributes.signingTime)).toEqual(null)
         PDDocument.load(signed).use { expect(it.lastSignatureDictionary.signDate != null).toEqual(true) }
+    }
+
+    @Test
+    fun `an EC key produces an ECDSA signature`() {
+        val keys = ecKeyPair("secp384r1")
+
+        val signer = cmsOf(PadesSigner(keys.private, listOf(certificate(keys))).sign(unsignedPdf(), "Test Signer")).signerInfos.signers.single()
+
+        expect(signer.encryptionAlgOID).toEqual("1.2.840.10045.4.3.2")
+        expect(signer.digestAlgOID).toEqual("2.16.840.1.101.3.4.2.1")
     }
 
     private fun cmsOf(pdf: ByteArray): CMSSignedData = PDDocument.load(pdf).use {
