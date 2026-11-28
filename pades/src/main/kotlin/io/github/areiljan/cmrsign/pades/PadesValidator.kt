@@ -21,7 +21,7 @@ class PadesValidator(private val cmsValidator: CmsValidator) : Validator {
             val cms = ASN1InputStream(signature.getContents(pdf)).use { asn1 -> asn1.readObject().encoded }
             val verdict = cmsValidator.validate(cms, signature.getSignedContent(pdf))
             when {
-                !coversWholeFile(pdf, signature.byteRange) ->
+                !SignedRevision.coversDocument(pdf, signature.byteRange, it) ->
                     Verdict.from(Indication.TOTAL_FAILED, FORMAT_FAILURE, verdict.qualification, verdict.signer, verdict.report)
                 verdict.indication == Indication.TOTAL_PASSED && !signedWithinCertificateValidity(cms, signature.signDate?.time) ->
                     Verdict.from(Indication.INDETERMINATE, SIG_CONSTRAINTS_FAILURE, verdict.qualification, verdict.signer, verdict.report)
@@ -38,16 +38,8 @@ class PadesValidator(private val cmsValidator: CmsValidator) : Validator {
         return certificate.isValidOn(claimedSigningTime)
     }
 
-    private fun coversWholeFile(pdf: ByteArray, byteRange: IntArray): Boolean {
-        if (byteRange.size != 4) return false
-        val (start, gapStart, gapEnd, tailLength) = byteRange
-        if (start != 0 || gapStart !in 1 until gapEnd || gapEnd.toLong() + tailLength != pdf.size.toLong()) return false
-        return HEX_STRING.matches(String(pdf, gapStart, gapEnd - gapStart, Charsets.ISO_8859_1))
-    }
-
     companion object {
         const val FORMAT_FAILURE = "FORMAT_FAILURE"
         const val SIG_CONSTRAINTS_FAILURE = "SIG_CONSTRAINTS_FAILURE"
-        private val HEX_STRING = Regex("<[0-9A-Fa-f]*>")
     }
 }

@@ -3,6 +3,7 @@ package io.github.areiljan.cmrsign.cades
 import ch.tutteli.atrium.api.fluent.en_GB.toEqual
 import ch.tutteli.atrium.api.verbs.expect
 import io.github.areiljan.cmrsign.Indication
+import io.github.areiljan.cmrsign.SignerIdentity
 import io.github.areiljan.cmrsign.Verdict
 import io.github.areiljan.cmrsign.efti.EftiDataElement
 import io.github.areiljan.cmrsign.efti.EftiSignatureStatus
@@ -34,14 +35,14 @@ class ExternalPadesProbeTest {
         val pipelineVerdict = PadesValidator(validator).validate(pdf)
         report("pipeline", pipelineVerdict)
 
-        expect(cmsVerdict.indication).toEqual(Indication.TOTAL_PASSED)
-        expect(EftiSignatureStatus.from(EftiDataElement.EFTI65_SENDER, cmsVerdict, "probe").atLeastAdvanced).toEqual(true)
+        expect(pipelineVerdict.indication).toEqual(Indication.TOTAL_PASSED)
+        expect(EftiSignatureStatus.from(EftiDataElement.EFTI65_SENDER, pipelineVerdict, "probe").atLeastAdvanced).toEqual(true)
     }
 
     private fun report(label: String, verdict: Verdict) {
         File("build/pades-probe-$label-report.xml").writeText(verdict.report)
-        println("probe $label: ${masked(verdict.signer.subjectName)} -> ${verdict.indication} ${verdict.subIndication} ${verdict.qualification}")
+        println("probe $label: ${commonName(verdict.signer.subjectName)} -> ${verdict.indication} ${verdict.subIndication} ${verdict.qualification}")
     }
 
-    private fun masked(subject: String) = subject.replace(Regex("\\d{6,}")) { it.value.first() + "*".repeat(it.value.length - 2) + it.value.last() }
+    private fun commonName(subject: String) = SignerIdentity(subject).commonName ?: "?"
 }
