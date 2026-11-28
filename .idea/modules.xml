@@ -24,12 +24,12 @@
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/validation-cades/cmr-sign.validation-cades.iml" filepath="$PROJECT_DIR$/.idea/modules/validation-cades/cmr-sign.validation-cades.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/validation-cades/cmr-sign.validation-cades.main.iml" filepath="$PROJECT_DIR$/.idea/modules/validation-cades/cmr-sign.validation-cades.main.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/validation-cades/cmr-sign.validation-cades.test.iml" filepath="$PROJECT_DIR$/.idea/modules/validation-cades/cmr-sign.validation-cades.test.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/core/com.github.areiljan.cmr-sign.cmr-sign.core.iml" filepath="$PROJECT_DIR$/.idea/modules/core/com.github.areiljan.cmr-sign.cmr-sign.core.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/core/com.github.areiljan.cmr-sign.cmr-sign.core.main.iml" filepath="$PROJECT_DIR$/.idea/modules/core/com.github.areiljan.cmr-sign.cmr-sign.core.main.iml" />
+      <module fileurl="file://$PROJECT_DIR$/.idea/modules/core/com.github.areiljan.cmr-sign.cmr-sign.core.test.iml" filepath="$PROJECT_DIR$/.idea/modules/core/com.github.areiljan.cmr-sign.cmr-sign.core.test.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/core.iml" filepath="$PROJECT_DIR$/.idea/modules/core.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/core.main.iml" filepath="$PROJECT_DIR$/.idea/modules/core.main.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/core.test.iml" filepath="$PROJECT_DIR$/.idea/modules/core.test.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/core/io.github.areiljan.cmr-sign.core.iml" filepath="$PROJECT_DIR$/.idea/modules/core/io.github.areiljan.cmr-sign.core.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/core/io.github.areiljan.cmr-sign.core.main.iml" filepath="$PROJECT_DIR$/.idea/modules/core/io.github.areiljan.cmr-sign.core.main.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/core/io.github.areiljan.cmr-sign.core.test.iml" filepath="$PROJECT_DIR$/.idea/modules/core/io.github.areiljan.cmr-sign.core.test.iml" />
     </modules>
   </component>
 </project>
