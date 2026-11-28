@@ -39,6 +39,7 @@ class CscSigningProviderTest {
 
     private val keyPair: KeyPair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
     private val certificate = selfSignedCertificate()
+    private var credentialCertificate = certificate
 
     private var credentialMode = """"authMode": "implicit""""
     private var authorizeStatus = 200
@@ -110,6 +111,19 @@ class CscSigningProviderTest {
         assertTrue(requests[2].second.contains("\"SAD\":\"sad-123\""))
         assertTrue(requests[2].second.contains(hash))
         assertTrue(requests[2].second.contains("\"signAlgo\":\"1.2.840.113549.1.1.11\""))
+    }
+
+    @Test
+    fun `an EC credential is signed with ECDSA`() {
+        val ecKeys = KeyPairGenerator.getInstance("EC").apply { initialize(java.security.spec.ECGenParameterSpec("secp256r1")) }.generateKeyPair()
+        credentialCertificate = selfSignedCertificate(ecKeys, "SHA256withECDSA")
+        val session = provider.startSession("signer").id
+
+        provider.sign(session, "data".toByteArray())
+
+        val signHash = requests.single { it.first.endsWith("/signHash") }.second
+        assertTrue(signHash.contains("\"signAlgo\":\"1.2.840.10045.4.3.2\""))
+        assertTrue(signHash.contains("\"hashAlgo\":\"2.16.840.1.101.3.4.2.1\""))
     }
 
     @Test
@@ -231,7 +245,7 @@ class CscSigningProviderTest {
         exchange.close()
     }
 
-    private fun certificateBase64() = Base64.getEncoder().encodeToString(certificate.encoded)
+    private fun certificateBase64() = Base64.getEncoder().encodeToString(credentialCertificate.encoded)
 
     private fun signatureBase64(): String {
         val hash = MessageDigest.getInstance("SHA-256").digest("data".toByteArray())
@@ -242,7 +256,7 @@ class CscSigningProviderTest {
         return Base64.getEncoder().encodeToString(signature.sign())
     }
 
-    private fun selfSignedCertificate(): X509Certificate {
+    private fun selfSignedCertificate(keys: KeyPair = keyPair, algorithm: String = "SHA256withRSA"): X509Certificate {
         if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             Security.addProvider(BouncyCastleProvider())
         }
@@ -254,11 +268,11 @@ class CscSigningProviderTest {
             java.util.Date(now - DAY_MILLIS),
             java.util.Date(now + TEN_YEARS_MILLIS),
             subject,
-            keyPair.public,
+            keys.public,
         )
-        val signer = JcaContentSignerBuilder("SHA256withRSA")
+        val signer = JcaContentSignerBuilder(algorithm)
             .setProvider(BouncyCastleProvider.PROVIDER_NAME)
-            .build(keyPair.private)
+            .build(keys.private)
         return JcaX509CertificateConverter()
             .setProvider(BouncyCastleProvider.PROVIDER_NAME)
             .getCertificate(builder.build(signer))

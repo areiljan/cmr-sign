@@ -3,6 +3,7 @@ package io.github.areiljan.cmrsign.csc
 import io.github.areiljan.cmrsign.Activation
 import io.github.areiljan.cmrsign.ProviderSession
 import io.github.areiljan.cmrsign.SessionStatus
+import io.github.areiljan.cmrsign.SignatureAlgorithm
 import io.github.areiljan.cmrsign.SignerIdentity
 import io.github.areiljan.cmrsign.SignerKind
 import io.github.areiljan.cmrsign.SigningProvider
@@ -100,7 +101,7 @@ class CscSigningProvider @JvmOverloads constructor(
             throw e
         }
         val response = json.decodeFromString<SignHashResponse>(
-            post("/signatures/signHash", json.encodeToString(SignHashRequest(credentialId, sad, listOf(hash))), token),
+            post("/signatures/signHash", json.encodeToString(SignHashRequest(credentialId, sad, listOf(hash), signAlgo = current.algorithm.oid)), token),
         )
         require(response.signatures.isNotEmpty()) { "CSC server returned no signatures" }
         return Base64.getDecoder().decode(response.signatures.first())
@@ -165,6 +166,7 @@ class CscSigningProvider @JvmOverloads constructor(
         val id: String,
         val identity: SignerIdentity,
         val activation: Activation,
+        val algorithm: SignatureAlgorithm = SignatureAlgorithm.forCertificate(identity.certificateChain.first()),
         val expiresAt: Instant,
         @Volatile var status: SessionStatus,
         @Volatile var otp: String? = null,
@@ -217,12 +219,9 @@ private data class SignHashRequest(
     val credentialID: String,
     val SAD: String,
     val hash: List<String>,
-    val hashAlgo: String = SHA256_OID,
-    val signAlgo: String = SHA256_WITH_RSA_OID,
+    val hashAlgo: String = SignatureAlgorithm.SHA256_OID,
+    val signAlgo: String,
 )
 
 @Serializable
 private data class SignHashResponse(val signatures: List<String>)
-
-private const val SHA256_OID = "2.16.840.1.101.3.4.2.1"
-private const val SHA256_WITH_RSA_OID = "1.2.840.113549.1.1.11"

@@ -10,11 +10,17 @@ import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.Security
 import java.security.cert.X509Certificate
+import java.security.spec.ECGenParameterSpec
 import java.util.Date
 
 fun keyPair(): KeyPair =
     KeyPairGenerator.getInstance("RSA")
         .apply { initialize(2048) }
+        .generateKeyPair()
+
+fun ecKeyPair(curve: String = "secp256r1"): KeyPair =
+    KeyPairGenerator.getInstance("EC")
+        .apply { initialize(ECGenParameterSpec(curve)) }
         .generateKeyPair()
 
 fun certificate(keyPair: KeyPair): X509Certificate {
@@ -46,7 +52,7 @@ private fun createCertificate(keyPair: KeyPair, notBefore: Date, notAfter: Date)
         subject,
         keyPair.public,
     )
-    val signer = JcaContentSignerBuilder("SHA256withRSA")
+    val signer = JcaContentSignerBuilder(if (keyPair.public.algorithm == "RSA") "SHA256withRSA" else "SHA256withECDSA")
         .setProvider(BouncyCastleProvider.PROVIDER_NAME)
         .build(keyPair.private)
 
