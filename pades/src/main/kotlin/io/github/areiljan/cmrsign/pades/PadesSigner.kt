@@ -9,6 +9,7 @@ import org.bouncycastle.asn1.DERNull
 import org.bouncycastle.asn1.DERSet
 import org.bouncycastle.asn1.cms.Attribute
 import org.bouncycastle.asn1.cms.AttributeTable
+import org.bouncycastle.asn1.cms.CMSAttributes
 import org.bouncycastle.asn1.ess.ESSCertIDv2
 import org.bouncycastle.asn1.ess.SigningCertificateV2
 import org.bouncycastle.asn1.nist.NISTObjectIdentifiers
@@ -97,7 +98,8 @@ class PadesSigner private constructor(
             DERSet(SigningCertificateV2(ESSCertIDv2(digestCalculator.digest))),
         )
         val vector = ASN1EncodableVector().apply { add(attribute) }
-        return DefaultSignedAttributeTableGenerator(AttributeTable(vector))
+        val defaults = DefaultSignedAttributeTableGenerator(AttributeTable(vector))
+        return CMSAttributeTableGenerator { parameters -> defaults.getAttributes(parameters).remove(CMSAttributes.signingTime) }
     }
 
     private class ProviderContentSigner(
