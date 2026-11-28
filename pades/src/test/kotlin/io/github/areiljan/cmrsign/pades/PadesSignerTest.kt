@@ -9,6 +9,7 @@ import io.github.areiljan.cmrsign.unsignedPdf
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature
 import org.bouncycastle.asn1.ASN1InputStream
+import org.bouncycastle.asn1.cms.CMSAttributes
 import org.bouncycastle.asn1.ess.SigningCertificateV2
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers
 import org.bouncycastle.cms.CMSSignedData
@@ -43,6 +44,16 @@ class PadesSignerTest {
         val certId = SigningCertificateV2.getInstance(attribute.attrValues.getObjectAt(0)).certs.single()
         expect(certId.certHash.toList())
             .toEqual(MessageDigest.getInstance("SHA-256").digest(certificate.encoded).toList())
+    }
+
+    @Test
+    fun `leaves the signing time to the PDF signature dictionary as PAdES requires`() {
+        val keyPair = keyPair()
+
+        val signed = PadesSigner(keyPair.private, listOf(certificate(keyPair))).sign(unsignedPdf(), "Test Signer")
+
+        expect(cmsOf(signed).signerInfos.signers.single().signedAttributes.get(CMSAttributes.signingTime)).toEqual(null)
+        PDDocument.load(signed).use { expect(it.lastSignatureDictionary.signDate != null).toEqual(true) }
     }
 
     private fun cmsOf(pdf: ByteArray): CMSSignedData = PDDocument.load(pdf).use {
