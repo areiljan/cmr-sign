@@ -3,6 +3,9 @@ package io.github.areiljan.cmrsign.cades
 import eu.europa.esig.dss.enumerations.Indication as DssIndication
 import eu.europa.esig.dss.enumerations.SignatureQualification as DssQualification
 import eu.europa.esig.dss.model.InMemoryDocument
+import eu.europa.esig.dss.policy.ValidationPolicyFacade
+import eu.europa.esig.dss.validation.policy.ValidationPolicyLoader
+import eu.europa.esig.dss.enumerations.Level
 import eu.europa.esig.dss.model.x509.CertificateToken
 import eu.europa.esig.dss.service.crl.OnlineCRLSource
 import eu.europa.esig.dss.service.ocsp.OnlineOCSPSource
@@ -40,7 +43,7 @@ internal fun validateCms(trustSource: CertificateSource, cms: ByteArray, signedC
         },
     )
 
-    val reports = validator.validateDocument()
+    val reports = validator.validateDocument(padesPolicy)
     val simple = reports.simpleReport
     val id = requireNotNull(simple.firstSignatureId) { "no signature found in the CMS" }
 
@@ -51,6 +54,15 @@ internal fun validateCms(trustSource: CertificateSource, cms: ByteArray, signedC
         signer = signerIdentity(reports, id),
         report = reports.xmlValidationReport,
     )
+}
+
+private val padesPolicy by lazy {
+    val constraints = ValidationPolicyFacade.newFacade().unmarshall(
+        requireNotNull(ValidationPolicyFacade::class.java.getResourceAsStream("/policy/constraint.xml")) { "missing DSS default policy" },
+    )
+    constraints.signatureConstraints.signedAttributes.signingTime.level = Level.WARN
+    val xml = ValidationPolicyFacade.newFacade().marshall(constraints)
+    ValidationPolicyLoader.fromValidationPolicy(xml.byteInputStream()).create()
 }
 
 private fun signerIdentity(reports: Reports, signatureId: String): SignerIdentity {
