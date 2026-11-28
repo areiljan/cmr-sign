@@ -43,7 +43,7 @@ class DssCmsValidatorTest {
     @Test
     fun `a tampered pdf fails with a hash failure`() {
         val pdf = validSignedPdf()
-        pdf[String(pdf, Charsets.ISO_8859_1).indexOf("Skia")] = 'X'.code.toByte()
+        pdf[String(pdf, Charsets.ISO_8859_1).indexOf("Quartz")] = 'X'.code.toByte()
 
         val verdict = PadesValidator(DssCmsValidator(listOf(signerCertificate())))
             .validate(DocumentToValidate(pdf, MediaType.PDF))
