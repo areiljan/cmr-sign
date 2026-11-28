@@ -6,3 +6,4 @@ build/
 demo/ui/build
 demo/ui/node_modules
 .idea/libraries
+/docs/integration-log.md
