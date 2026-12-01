@@ -16,6 +16,9 @@ Status: 0.3.0 prototype. Modules and examples: see README.
   CMR Sign converts it to DER. Other key types are rejected.
 - Validate: `PadesValidator` with `DssCmsValidator` (trust anchor)
   or `DssLotlCmsValidator` (EU LOTL).
+  Both cache OCSP responses and CRLs for 5 minutes by default
+  (`revocationCacheTtl`; `Duration.ZERO` disables), so create one validator
+  and reuse it.
 - eFTI status: `EftiSignatureStatus.from(...)`; `atLeastAdvanced` is true
   only for `TOTAL_PASSED` with AdES/AdESeal.
 - CSC config: `CSC_BASE_URL`, `CSC_TOKEN_URL`, `CSC_CLIENT_ID`,

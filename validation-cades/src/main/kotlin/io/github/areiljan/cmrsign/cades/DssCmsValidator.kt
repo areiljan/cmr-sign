@@ -7,8 +7,6 @@ import eu.europa.esig.dss.policy.ValidationPolicyFacade
 import eu.europa.esig.dss.validation.policy.ValidationPolicyLoader
 import eu.europa.esig.dss.enumerations.Level
 import eu.europa.esig.dss.model.x509.CertificateToken
-import eu.europa.esig.dss.service.crl.OnlineCRLSource
-import eu.europa.esig.dss.service.ocsp.OnlineOCSPSource
 import eu.europa.esig.dss.spi.validation.CommonCertificateVerifier
 import eu.europa.esig.dss.spi.x509.CertificateSource
 import eu.europa.esig.dss.spi.x509.CommonTrustedCertificateSource
@@ -20,26 +18,34 @@ import io.github.areiljan.cmrsign.Qualification
 import io.github.areiljan.cmrsign.SignerIdentity
 import io.github.areiljan.cmrsign.Verdict
 import java.security.cert.X509Certificate
+import java.time.Duration
 
-class DssCmsValidator(
+/**
+ * Validates against fixed trust anchors. OCSP responses and CRLs are cached for
+ * [revocationCacheTtl] (default 5 minutes; zero disables), so reuse one instance.
+ */
+class DssCmsValidator @JvmOverloads constructor(
     private val trustedCertificates: List<X509Certificate>,
+    revocationCacheTtl: Duration = CachingDataLoader.DEFAULT_TTL,
 ) : CmsValidator {
+    private val revocation = RevocationSources(revocationCacheTtl)
+
     override fun validate(cms: ByteArray, signedContent: ByteArray): Verdict {
         val trusted = CommonTrustedCertificateSource().apply {
             trustedCertificates.forEach { addCertificate(CertificateToken(it)) }
         }
-        return validateCms(trusted, cms, signedContent)
+        return validateCms(trusted, revocation, cms, signedContent)
     }
 }
 
-internal fun validateCms(trustSource: CertificateSource, cms: ByteArray, signedContent: ByteArray): Verdict {
+internal fun validateCms(trustSource: CertificateSource, revocation: RevocationSources, cms: ByteArray, signedContent: ByteArray): Verdict {
     val validator = SignedDocumentValidator.fromDocument(InMemoryDocument(cms))
     validator.setDetachedContents(listOf(InMemoryDocument(signedContent)))
     validator.setCertificateVerifier(
         CommonCertificateVerifier().apply {
             setTrustedCertSources(trustSource)
-            ocspSource = OnlineOCSPSource()
-            crlSource = OnlineCRLSource()
+            ocspSource = revocation.ocsp
+            crlSource = revocation.crl
         },
     )
 
