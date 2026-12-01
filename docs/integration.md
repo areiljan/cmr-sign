@@ -1,6 +1,6 @@
 # CMR Sign integration
 
-Status: 0.3.0 prototype. Modules and examples: see README.
+Status: 0.4.0 prototype. Modules and examples: see README.
 
 - Session: `provider.startSession(signer)` returns a `ProviderSession`.
   `AUTHORIZED` → sign now; `PENDING` with `Activation.OTP` → pass the
