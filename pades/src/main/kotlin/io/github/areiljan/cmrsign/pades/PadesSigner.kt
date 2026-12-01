@@ -15,6 +15,9 @@ import org.bouncycastle.asn1.ess.ESSCertIDv2
 import org.bouncycastle.asn1.ess.SigningCertificateV2
 import org.bouncycastle.asn1.nist.NISTObjectIdentifiers
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers
+import org.bouncycastle.asn1.x500.X500Name
+import org.bouncycastle.asn1.x500.style.BCStyle
+import org.bouncycastle.asn1.x500.style.IETFUtils
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier
 import org.bouncycastle.asn1.x9.X9ObjectIdentifiers
 import org.bouncycastle.cert.jcajce.JcaCertStore
@@ -54,15 +57,23 @@ class PadesSigner private constructor(
         }
     }
 
-    fun sign(pdf: ByteArray, signerName: String): ByteArray {
+    /**
+     * Signs [pdf] as an incremental update. The signature dictionary's `/Name` is the signing
+     * certificate's CN: the field is not covered by the signature, so it must not claim anyone
+     * other than the certificate's subject (an e-seal names the organisation, not the user who acted).
+     */
+    fun sign(pdf: ByteArray): ByteArray {
         val output = ByteArrayOutputStream()
         PDDocument.load(pdf).use { document ->
-            val signature = signatureFor(signerName)
+            val signature = signatureFor(commonName(certificateChain.first()))
             document.addSignature(signature) { content -> buildCms(content.readBytes()) }
             document.saveIncremental(output)
         }
         return output.toByteArray()
     }
+
+    @Deprecated("The signer name comes from the signing certificate; the argument is ignored", ReplaceWith("sign(pdf)"))
+    fun sign(pdf: ByteArray, @Suppress("UNUSED_PARAMETER") signerName: String): ByteArray = sign(pdf)
 
     private fun signatureFor(signerName: String) = PDSignature().apply {
         setFilter(PDSignature.FILTER_ADOBE_PPKLITE)
@@ -71,6 +82,11 @@ class PadesSigner private constructor(
         reason = "cmr-sign"
         signDate = Calendar.getInstance()
     }
+
+    private fun commonName(certificate: X509Certificate): String =
+        X500Name.getInstance(certificate.subjectX500Principal.encoded).getRDNs(BCStyle.CN).firstOrNull()
+            ?.first?.value?.let(IETFUtils::valueToString)
+            ?: certificate.subjectX500Principal.name
 
     private fun buildCms(content: ByteArray): ByteArray {
         try {

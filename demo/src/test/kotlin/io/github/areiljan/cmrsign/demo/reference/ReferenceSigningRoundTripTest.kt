@@ -17,7 +17,7 @@ class ReferenceSigningRoundTripTest {
         val session = provider.startSession("Mari Maasikas").id
         val identity = provider.completeSession(session)
 
-        val signed = PadesSigner.forProvider(provider, session, identity).sign(unsigned, identity.subjectName)
+        val signed = PadesSigner.forProvider(provider, session, identity).sign(unsigned)
         val verdict = PadesValidator(DssCmsValidator(provider.trustAnchors)).validate(signed)
 
         expect(verdict.indication).toEqual(Indication.TOTAL_PASSED)

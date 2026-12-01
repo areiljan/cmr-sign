@@ -18,7 +18,7 @@ class PadesSignerRoundTripTest {
     val keyPair = keyPair()
     val signingCertificate = certificate(keyPair)
     val signed = PadesSigner(keyPair.private, listOf(signingCertificate))
-        .sign(unsignedPdf(), "Test Signer")
+        .sign(unsignedPdf())
 
     @Test
     fun `sign pdf and validate`() {
@@ -44,7 +44,7 @@ class PadesSignerRoundTripTest {
         val expiredKeyPair = keyPair()
         val expiredSigningCertificate = expiredCertificate(expiredKeyPair)
         val expiredSigned = PadesSigner(expiredKeyPair.private, listOf(expiredSigningCertificate))
-            .sign(unsignedPdf(), "Test Signer")
+            .sign(unsignedPdf())
         verdict = PadesValidator(DssCmsValidator(listOf(expiredSigningCertificate)))
             .validate(DocumentToValidate(expiredSigned, MediaType.PDF))
         expect(verdict.indication).toEqual(Indication.INDETERMINATE)

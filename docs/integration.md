@@ -9,7 +9,8 @@ Status: 0.3.0 prototype. Modules and examples: see README.
   an expired session is `EXPIRED`, a rejected OTP makes it `FAILED`.
 - Identity binding: `identity.isBoundTo(expectedSigner)` compares the
   certificate CN with the signer the platform expects; refuse to sign on false.
-- Sign: `PadesSigner.forProvider(provider, session.id, identity).sign(pdf, name)`.
+- Sign: `PadesSigner.forProvider(provider, session.id, identity).sign(pdf)`.
+  The PDF `/Name` is the signing certificate's CN, not a caller-supplied name.
   The algorithm follows the signer certificate's key: RSA → SHA256withRSA,
   EC → SHA256withECDSA. A provider may return ECDSA as DER or raw `r||s`;
   CMR Sign converts it to DER. Other key types are rejected.

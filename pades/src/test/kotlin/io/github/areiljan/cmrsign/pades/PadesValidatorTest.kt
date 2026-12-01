@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test
 
 class PadesValidatorTest {
     private val keyPair = keyPair()
-    private val signed = PadesSigner(keyPair.private, listOf(certificate(keyPair))).sign(unsignedPdf(), "Test Signer")
+    private val signed = PadesSigner(keyPair.private, listOf(certificate(keyPair))).sign(unsignedPdf())
     private val passed = Verdict.from(Indication.TOTAL_PASSED, null, Qualification.NA, SignerIdentity("Test Signer"), "report")
     private val validator = PadesValidator(CmsValidator { _, _ -> passed })
 
@@ -41,7 +41,7 @@ class PadesValidatorTest {
     @Test
     fun `a claimed signing time outside the certificate validity is not accepted`() {
         val expiredKeys = keyPair()
-        val signedWithExpired = PadesSigner(expiredKeys.private, listOf(expiredCertificate(expiredKeys))).sign(unsignedPdf(), "Test Signer")
+        val signedWithExpired = PadesSigner(expiredKeys.private, listOf(expiredCertificate(expiredKeys))).sign(unsignedPdf())
 
         val verdict = validator.validate(signedWithExpired)
 
