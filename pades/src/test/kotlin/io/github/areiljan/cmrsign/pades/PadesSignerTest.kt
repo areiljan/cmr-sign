@@ -44,6 +44,15 @@ class PadesSignerTest {
     }
 
     @Test
+    fun `the name keeps commas and brackets from the certificate unescaped`() {
+        val keyPair = keyPair()
+
+        val signed = PadesSigner(keyPair.private, listOf(certificate(keyPair, "CN=eSigner.com (Esigner\\, LLC),O=Esigner"))).sign(unsignedPdf())
+
+        PDDocument.load(signed).use { expect(it.lastSignatureDictionary.name).toEqual("eSigner.com (Esigner, LLC)") }
+    }
+
+    @Test
     fun `signed attributes bind the signing certificate by its sha-256 hash`() {
         val keyPair = keyPair()
         val certificate = certificate(keyPair)
