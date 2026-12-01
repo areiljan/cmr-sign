@@ -11,24 +11,28 @@ import eu.europa.esig.dss.tsl.source.LOTLSource
 import io.github.areiljan.cmrsign.CmsValidator
 import io.github.areiljan.cmrsign.Verdict
 import java.io.File
+import java.time.Duration
 
 /**
  * Validates against the EU list of trusted lists. The LOTL signature is checked against the
  * signing certificates published in the Official Journal (bundled `eu-lotl-oj-keystore.p12`),
  * and pivots announced at [ojUrl] are followed. The online refresh happens in the constructor,
- * so create one instance at startup and reuse it.
+ * so create one instance at startup and reuse it. OCSP responses and CRLs are cached for
+ * [revocationCacheTtl] (default 5 minutes; zero disables).
  */
 class DssLotlCmsValidator @JvmOverloads constructor(
     lotlUrl: String = EU_LOTL_URL,
     ojUrl: String = CURRENT_OJ_URL,
     cacheDirectory: File = File(System.getProperty("java.io.tmpdir"), "cmr-sign-tsl-cache"),
+    revocationCacheTtl: Duration = CachingDataLoader.DEFAULT_TTL,
 ) : CmsValidator {
     private val trustSource: Any = loadTrustedLists(lotlUrl, ojUrl, cacheDirectory)
+    private val revocation = RevocationSources(revocationCacheTtl)
 
     val trustedCertificateCount: Int get() = (trustSource as TrustedListsCertificateSource).numberOfCertificates
 
     override fun validate(cms: ByteArray, signedContent: ByteArray): Verdict =
-        validateCms(trustSource as CertificateSource, cms, signedContent)
+        validateCms(trustSource as CertificateSource, revocation, cms, signedContent)
 
     companion object {
         const val EU_LOTL_URL = "https://ec.europa.eu/tools/lotl/eu-lotl.xml"
