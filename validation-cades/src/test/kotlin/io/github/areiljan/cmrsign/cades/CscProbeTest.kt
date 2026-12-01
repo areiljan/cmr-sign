@@ -34,7 +34,7 @@ class CscProbeTest {
         if (started.activation == Activation.OTP) provider.authorize(session, otp())
         val identity = provider.completeSession(session)
 
-        val signed = PadesSigner.forProvider(provider, session, identity).sign(unsignedPdf(), identity.subjectName)
+        val signed = PadesSigner.forProvider(provider, session, identity).sign(unsignedPdf())
         File("build/csc-probe-signed.pdf").writeBytes(signed)
 
         val verdict = PadesValidator(DssCmsValidator(listOf(identity.certificateChain.last())))

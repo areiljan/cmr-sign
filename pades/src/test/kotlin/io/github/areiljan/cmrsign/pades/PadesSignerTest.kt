@@ -24,7 +24,7 @@ class PadesSignerTest {
         val certificate = certificate(keyPair)
         val unsigned = unsignedPdf()
 
-        val signed = PadesSigner(keyPair.private, listOf(certificate)).sign(unsigned, "Test Signer")
+        val signed = PadesSigner(keyPair.private, listOf(certificate)).sign(unsigned)
 
         expect(signed.size).toBeGreaterThan(unsigned.size)
         PDDocument.load(signed).use { document ->
@@ -34,11 +34,21 @@ class PadesSignerTest {
     }
 
     @Test
+    fun `names the certificate subject, not the user who triggered an e-seal`() {
+        val keyPair = keyPair()
+
+        @Suppress("DEPRECATION")
+        val signed = PadesSigner(keyPair.private, listOf(certificate(keyPair))).sign(unsignedPdf(), "Platform User")
+
+        PDDocument.load(signed).use { expect(it.lastSignatureDictionary.name).toEqual("CMR Sign Test Signer") }
+    }
+
+    @Test
     fun `signed attributes bind the signing certificate by its sha-256 hash`() {
         val keyPair = keyPair()
         val certificate = certificate(keyPair)
 
-        val signed = PadesSigner(keyPair.private, listOf(certificate)).sign(unsignedPdf(), "Test Signer")
+        val signed = PadesSigner(keyPair.private, listOf(certificate)).sign(unsignedPdf())
 
         val attribute = cmsOf(signed).signerInfos.signers.single().signedAttributes
             .get(PKCSObjectIdentifiers.id_aa_signingCertificateV2)
@@ -51,7 +61,7 @@ class PadesSignerTest {
     fun `leaves the signing time to the PDF signature dictionary as PAdES requires`() {
         val keyPair = keyPair()
 
-        val signed = PadesSigner(keyPair.private, listOf(certificate(keyPair))).sign(unsignedPdf(), "Test Signer")
+        val signed = PadesSigner(keyPair.private, listOf(certificate(keyPair))).sign(unsignedPdf())
 
         expect(cmsOf(signed).signerInfos.signers.single().signedAttributes.get(CMSAttributes.signingTime)).toEqual(null)
         PDDocument.load(signed).use { expect(it.lastSignatureDictionary.signDate != null).toEqual(true) }
@@ -61,7 +71,7 @@ class PadesSignerTest {
     fun `an EC key produces an ECDSA signature`() {
         val keys = ecKeyPair("secp384r1")
 
-        val signer = cmsOf(PadesSigner(keys.private, listOf(certificate(keys))).sign(unsignedPdf(), "Test Signer")).signerInfos.signers.single()
+        val signer = cmsOf(PadesSigner(keys.private, listOf(certificate(keys))).sign(unsignedPdf())).signerInfos.signers.single()
 
         expect(signer.encryptionAlgOID).toEqual("1.2.840.10045.4.3.2")
         expect(signer.digestAlgOID).toEqual("2.16.840.1.101.3.4.2.1")

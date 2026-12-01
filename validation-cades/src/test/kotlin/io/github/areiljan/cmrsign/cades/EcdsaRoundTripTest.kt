@@ -24,7 +24,7 @@ class EcdsaRoundTripTest {
         val keys = ecKeyPair(curve)
         val certificate = certificate(keys)
 
-        val signed = PadesSigner(keys.private, listOf(certificate)).sign(unsignedPdf(), "EC Signer")
+        val signed = PadesSigner(keys.private, listOf(certificate)).sign(unsignedPdf())
 
         expect(PadesValidator(DssCmsValidator(listOf(certificate))).validate(signed).indication).toEqual(Indication.TOTAL_PASSED)
     }
@@ -35,7 +35,7 @@ class EcdsaRoundTripTest {
         val provider = EcProvider(ecKeyPair("secp256r1"), format)
         val identity = provider.completeSession("session")
 
-        val signed = PadesSigner.forProvider(provider, "session", identity).sign(unsignedPdf(), "EC Signer")
+        val signed = PadesSigner.forProvider(provider, "session", identity).sign(unsignedPdf())
 
         expect(PadesValidator(DssCmsValidator(identity.certificateChain)).validate(signed).indication).toEqual(Indication.TOTAL_PASSED)
     }

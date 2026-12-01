@@ -59,7 +59,7 @@ class SigningService(
         require(document.sha256 == documentSha256) { "document hash does not match" }
         val signedState = envelope.state.sign()
         val identity = boundIdentity(envelope, sessionId)
-        val signed = PadesSigner.forProvider(signingProvider, sessionId, identity).sign(document.content, identity.subjectName)
+        val signed = PadesSigner.forProvider(signingProvider, sessionId, identity).sign(document.content)
         val verdict = validator.validate(DocumentToValidate(signed, document.contentType))
         val version = document.version + 1
         val sha256 = Sha256.of(signed)
