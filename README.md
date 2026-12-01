@@ -2,7 +2,7 @@
 
 A Kotlin/JVM library and demo for signing and validating freight documents (such as CMR consignment notes) with PAdES and EU DSS. The signing key stays with a trust service behind the `SigningProvider` seam.
 
-> **Status:** prototype, 0.3.0. Signs and validates end to end with a development identity and with SSL.com's CSC sandbox. Output is **not a legally valid eIDAS signature** unless the certificate comes from a provider on an EU trusted list.
+> **Status:** prototype, 0.4.0. Signs and validates end to end with a development identity and with SSL.com's CSC sandbox. Output is **not a legally valid eIDAS signature** unless the certificate comes from a provider on an EU trusted list.
 
 ```mermaid
 flowchart LR
