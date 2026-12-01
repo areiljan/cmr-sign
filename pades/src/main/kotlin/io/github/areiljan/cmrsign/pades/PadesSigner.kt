@@ -6,6 +6,7 @@ import io.github.areiljan.cmrsign.SigningProvider
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.interactive.digitalsignature.PDSignature
 import org.bouncycastle.asn1.ASN1EncodableVector
+import org.bouncycastle.asn1.ASN1String
 import org.bouncycastle.asn1.DERNull
 import org.bouncycastle.asn1.DERSet
 import org.bouncycastle.asn1.cms.Attribute
@@ -85,7 +86,7 @@ class PadesSigner private constructor(
 
     private fun commonName(certificate: X509Certificate): String =
         X500Name.getInstance(certificate.subjectX500Principal.encoded).getRDNs(BCStyle.CN).firstOrNull()
-            ?.first?.value?.let(IETFUtils::valueToString)
+            ?.first?.value?.let { (it as? ASN1String)?.string ?: IETFUtils.valueToString(it) }
             ?: certificate.subjectX500Principal.name
 
     private fun buildCms(content: ByteArray): ByteArray {

@@ -23,9 +23,10 @@ fun ecKeyPair(curve: String = "secp256r1"): KeyPair =
         .apply { initialize(ECGenParameterSpec(curve)) }
         .generateKeyPair()
 
-fun certificate(keyPair: KeyPair): X509Certificate {
+@JvmOverloads
+fun certificate(keyPair: KeyPair, subject: String = "CN=CMR Sign Test Signer"): X509Certificate {
     val now = System.currentTimeMillis()
-    return createCertificate(keyPair, Date(now - DAY_MILLIS), Date(now + TEN_YEARS_MILLIS))
+    return createCertificate(keyPair, Date(now - DAY_MILLIS), Date(now + TEN_YEARS_MILLIS), subject)
 }
 
 fun expiredCertificate(keyPair: KeyPair): X509Certificate {
@@ -38,12 +39,12 @@ fun unsignedPdf(): ByteArray =
         "missing test resource: example-unsigned.pdf"
     }.use { it.readBytes() }
 
-private fun createCertificate(keyPair: KeyPair, notBefore: Date, notAfter: Date): X509Certificate {
+private fun createCertificate(keyPair: KeyPair, notBefore: Date, notAfter: Date, subjectName: String = "CN=CMR Sign Test Signer"): X509Certificate {
     if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
         Security.addProvider(BouncyCastleProvider())
     }
 
-    val subject = X500Name("CN=CMR Sign Test Signer")
+    val subject = X500Name(subjectName)
     val builder = JcaX509v3CertificateBuilder(
         subject,
         BigInteger.valueOf(System.currentTimeMillis()),

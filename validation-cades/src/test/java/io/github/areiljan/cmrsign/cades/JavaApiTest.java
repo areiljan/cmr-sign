@@ -32,7 +32,7 @@ class JavaApiTest {
         var session = provider.startSession("Java signer").getId();
         var identity = provider.completeSession(session);
 
-        var signed = PadesSigner.forProvider(provider, session, identity).sign(PadesMocksKt.unsignedPdf(), "Java signer");
+        var signed = PadesSigner.forProvider(provider, session, identity).sign(PadesMocksKt.unsignedPdf());
         var verdict = new PadesValidator(new DssCmsValidator(List.of(certificate))).validate(signed);
         var efti = EftiSignatureStatus.from(EftiDataElement.EFTI65_SENDER, verdict, "report-1");
 
