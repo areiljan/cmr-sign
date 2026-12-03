@@ -32,6 +32,7 @@ import org.bouncycastle.operator.ContentSigner
 import org.bouncycastle.operator.DigestCalculator
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
 import org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder
+import org.bouncycastle.util.encoders.Hex
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.security.PrivateKey
@@ -73,6 +74,44 @@ class PadesSigner private constructor(
         return output.toByteArray()
     }
 
+    /**
+     * First half of a signature whose value arrives later, for example after the signer approves the
+     * hash at a remote provider. The returned PDF carries an empty signature placeholder; pass the
+     * provider's signature over [PreparedSignature.dataToSign] to [finish].
+     */
+    fun prepare(pdf: ByteArray): PreparedSignature {
+        val output = ByteArrayOutputStream()
+        val dataToSign = PDDocument.load(pdf).use { document ->
+            document.addSignature(signatureFor(commonName(certificateChain.first())))
+            val external = document.saveIncrementalForExternalSigning(output)
+            dataToSign(external.content.readBytes()).also { external.setSignature(ByteArray(0)) }
+        }
+        return PreparedSignature(output.toByteArray(), dataToSign)
+    }
+
+    private fun dataToSign(content: ByteArray): ByteArray {
+        var captured: ByteArray? = null
+        buildCms(content, delegating(algorithm) { captured = it; ByteArray(0) })
+        return requireNotNull(captured)
+    }
+
+    /** Embeds [signatureValue], computed over [PreparedSignature.dataToSign], into the prepared PDF. */
+    fun finish(prepared: PreparedSignature, signatureValue: ByteArray): ByteArray {
+        val pdf = prepared.pdf
+        val byteRange = PDDocument.load(pdf).use { it.lastSignatureDictionary.byteRange }
+        require(byteRange.size == 4) { "prepared PDF has no signature byte range" }
+        val content = pdf.copyOfRange(byteRange[0], byteRange[0] + byteRange[1]) +
+            pdf.copyOfRange(byteRange[2], byteRange[2] + byteRange[3])
+        require(dataToSign(content).contentEquals(prepared.dataToSign)) { "prepared signature does not belong to this certificate chain" }
+        val cms = buildCms(content, delegating(algorithm) { signatureValue })
+        val start = byteRange[1] + 1
+        val placeholder = byteRange[2] - 1 - start
+        val hex = Hex.toHexString(cms).uppercase().toByteArray(Charsets.US_ASCII)
+        require(hex.size <= placeholder) { "CMS signature (${cms.size} bytes) does not fit the placeholder" }
+        require((start until start + placeholder).all { pdf[it] == '0'.code.toByte() }) { "prepared PDF is already signed" }
+        return pdf.copyOf().also { hex.copyInto(it, start) }
+    }
+
     @Deprecated("The signer name comes from the signing certificate; the argument is ignored", ReplaceWith("sign(pdf)"))
     fun sign(pdf: ByteArray, @Suppress("UNUSED_PARAMETER") signerName: String): ByteArray = sign(pdf)
 
@@ -89,14 +128,14 @@ class PadesSigner private constructor(
             ?.first?.value?.let { (it as? ASN1String)?.string ?: IETFUtils.valueToString(it) }
             ?: certificate.subjectX500Principal.name
 
-    private fun buildCms(content: ByteArray): ByteArray {
+    private fun buildCms(content: ByteArray, signer: ContentSigner = contentSigner()): ByteArray {
         try {
             val signerCertificate = certificateChain.first()
             val generator = CMSSignedDataGenerator()
             generator.addSignerInfoGenerator(
                 JcaSignerInfoGeneratorBuilder(digestCalculatorProvider())
                     .setSignedAttributeGenerator(signingCertificateAttributes(signerCertificate))
-                    .build(contentSigner(), signerCertificate)
+                    .build(signer, signerCertificate)
             )
             generator.addCertificates(JcaCertStore(certificateChain))
             return generator.generate(CMSProcessableByteArray(content), false).encoded
@@ -124,10 +163,11 @@ class PadesSigner private constructor(
         return CMSAttributeTableGenerator { parameters -> defaults.getAttributes(parameters).remove(CMSAttributes.signingTime) }
     }
 
-    private class ProviderContentSigner(
-        private val provider: SigningProvider,
-        private val session: String,
+    private val algorithm get() = SignatureAlgorithm.forCertificate(certificateChain.first())
+
+    private class DelegatingContentSigner(
         private val algorithm: SignatureAlgorithm,
+        private val sign: (ByteArray) -> ByteArray,
     ) : ContentSigner {
         private val buffer = ByteArrayOutputStream()
 
@@ -138,17 +178,28 @@ class PadesSigner private constructor(
             SignatureAlgorithm.ECDSA_SHA256 -> AlgorithmIdentifier(X9ObjectIdentifiers.ecdsa_with_SHA256)
         }
 
-        override fun getSignature(): ByteArray = provider.sign(session, buffer.toByteArray()).let {
-            if (algorithm == SignatureAlgorithm.ECDSA_SHA256) EcdsaSignature.toDer(it) else it
+        override fun getSignature(): ByteArray = sign(buffer.toByteArray()).let {
+            if (algorithm == SignatureAlgorithm.ECDSA_SHA256 && it.isNotEmpty()) EcdsaSignature.toDer(it) else it
         }
     }
 
     companion object {
+        private fun delegating(algorithm: SignatureAlgorithm, sign: (ByteArray) -> ByteArray): ContentSigner =
+            DelegatingContentSigner(algorithm, sign)
+
         @JvmStatic
         fun forProvider(provider: SigningProvider, session: String, identity: SignerIdentity): PadesSigner {
             require(identity.certificateChain.isNotEmpty()) { "signer identity must contain a certificate chain" }
             val algorithm = SignatureAlgorithm.forCertificate(identity.certificateChain.first())
-            return PadesSigner(identity.certificateChain) { ProviderContentSigner(provider, session, algorithm) }
+            return PadesSigner(identity.certificateChain) { delegating(algorithm) { provider.sign(session, it) } }
         }
+
+        /** A signer for [prepare] and [finish] only: the signature value comes from outside. */
+        @JvmStatic
+        fun deferred(certificateChain: List<X509Certificate>): PadesSigner =
+            PadesSigner(certificateChain) { throw UnsupportedOperationException("a deferred signer only prepares and finishes signatures") }
     }
 }
+
+/** A PDF with an empty signature placeholder and the bytes the signer's key has to sign. */
+class PreparedSignature(val pdf: ByteArray, val dataToSign: ByteArray)

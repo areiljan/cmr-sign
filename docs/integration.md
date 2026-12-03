@@ -14,6 +14,12 @@ Status: 0.4.1 prototype. Modules and examples: see README.
   The algorithm follows the signer certificate's key: RSA → SHA256withRSA,
   EC → SHA256withECDSA. A provider may return ECDSA as DER or raw `r||s`;
   CMR Sign converts it to DER. Other key types are rejected.
+- Sign later: when the provider shows the hash to the signer before it
+  signs (a redirect or app approval), split the signature in two.
+  `PadesSigner.deferred(chain).prepare(pdf)` returns a `PreparedSignature`
+  (`pdf` with an empty placeholder, `dataToSign`); store both, get the
+  signature over `dataToSign`, then `finish(prepared, signatureValue)`.
+  `finish` refuses another chain's preparation and an already signed PDF.
 - Validate: `PadesValidator` with `DssCmsValidator` (trust anchor)
   or `DssLotlCmsValidator` (EU LOTL).
   Both cache OCSP responses and CRLs for 5 minutes by default
