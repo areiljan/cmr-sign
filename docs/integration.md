@@ -20,6 +20,15 @@ Status: 0.4.1 prototype. Modules and examples: see README.
   (`pdf` with an empty placeholder, `dataToSign`); store both, get the
   signature over `dataToSign`, then `finish(prepared, signatureValue)`.
   `finish` refuses another chain's preparation and an already signed PDF.
+- CSC v2 with `oauth2code` (SIGN8): `CscOAuthClient(apiUrl, oauthUrl,
+  clientId, clientSecret, redirectUri, accountId)`. Redirect the signer to
+  `serviceAuthorization(state).url`, exchange the callback code with
+  `accessToken(code, codeVerifier)`, read `credential(serviceToken)`,
+  prepare the PDF, redirect to `credentialAuthorization(state, id,
+  dataToSign).url`, exchange again and call `signHash(credentialToken,
+  credential, dataToSign)`. Keep each `codeVerifier` until its callback;
+  `accountId` adds SIGN8's `account_token` (HS256, key SHA-256 of the
+  client secret).
 - Validate: `PadesValidator` with `DssCmsValidator` (trust anchor)
   or `DssLotlCmsValidator` (EU LOTL).
   Both cache OCSP responses and CRLs for 5 minutes by default
@@ -31,11 +40,13 @@ Status: 0.4.1 prototype. Modules and examples: see README.
   `CSC_USERNAME`, `CSC_PASSWORD`, `CSC_CREDENTIAL_ID`; pass
   `SignerKind.ORGANISATION` for an e-seal credential. Supported CSC
   `authMode`: `implicit`, `explicit` with OTP (offline, or online via
-  `credentials/sendOTP`). PIN and `oauth2code` credentials are rejected.
+  `credentials/sendOTP`). PIN and `oauth2code` credentials are rejected
+  there; use `CscOAuthClient` for `oauth2code`.
 - Ad hoc: the platform owns the link and its OTP (demo: `POST
   /api/envelopes/{id}/links`, then the public `/api/links/{token}` routes:
   `verify`, `authorize`, `sign`). The link is single use, expires and locks
   after 3 wrong codes.
 
 Limits: provider sessions in memory, one OTP authorizes one signature,
-no `oauth2code` redirect, PAdES B-B, no eFTI CMDS write.
+`CscOAuthClient` is checked against stubs only until a SIGN8 UAT account
+exists, PAdES B-B, no eFTI CMDS write.

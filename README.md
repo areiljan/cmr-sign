@@ -21,7 +21,7 @@ flowchart LR
 
 ## What works
 
-- **Sign** a PDF as PAdES B-B through any `SigningProvider` with an RSA or ECDSA (P-256, P-384) key; the algorithm follows the signer's certificate. The CSC v1 adapter supports implicit credentials and credentials that need an OTP.
+- **Sign** a PDF as PAdES B-B through any `SigningProvider` with an RSA or ECDSA (P-256, P-384) key; the algorithm follows the signer's certificate. The CSC v1 adapter supports implicit credentials and credentials that need an OTP; `CscOAuthClient` covers CSC v2 providers that redirect the signer (`oauth2code`, e.g. SIGN8), with `PadesSigner.prepare`/`finish` signing in two steps around the redirect.
 - **Authorize** with the signer: a session is `PENDING` until `authorize(session, otp)`, expires, and fails on a rejected OTP.
 - **Bind** the certificate to the expected signer: `SignerIdentity.isBoundTo(name)` compares the CN; the demo refuses to sign on a mismatch.
 - **Ad hoc signers** (demo): a single-use, expiring link plus a 6-digit code, locked after 3 wrong codes.
@@ -56,7 +56,7 @@ AdES and AdESeal use the same pipeline: the certificate decides whether the resu
 | `core` | Domain, state machine, `SigningProvider`/`Validator`; no web, DB, PDFBox or DSS |
 | `pades` | PDFBox 2.0.37 signer and `PadesValidator` (CMS extraction, ByteRange check) |
 | `validation-cades` | DSS validation of the detached CMS; the only module with DSS (LGPL) |
-| `csc-provider` | CSC API v1 `SigningProvider` |
+| `csc-provider` | CSC API v1 `SigningProvider`; CSC v2 `oauth2code` client |
 | `efti` | eFTI signature status from the verdict |
 | `demo` | Klite + PostgreSQL + Svelte demo |
 
