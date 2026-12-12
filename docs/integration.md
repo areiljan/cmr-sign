@@ -1,6 +1,6 @@
 # CMR Sign integration
 
-Status: 0.6.0 prototype. Modules and examples: see README.
+Status: 0.6.0 prototype. Modules: see README; probes: docs/probes.md.
 
 - Session: `provider.startSession(signer)` returns a `ProviderSession`.
   `AUTHORIZED` → sign now; `PENDING` with `Activation.OTP` → pass the
