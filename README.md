@@ -89,6 +89,18 @@ CSC_CLIENT_ID=... CSC_USERNAME=... CSC_PASSWORD=... CSC_CREDENTIAL_ID=... \
 
 SSL.com's sandbox e-seal gives `TOTAL_PASSED` / `NA`: its root is not on an EU trusted list.
 
+### Probe a smart card (Estonian ID card)
+
+`Pkcs11ProbeTest` runs only when `PKCS11_SLOT` is set. It signs with the card's non-repudiation certificate through SunPKCS11 and OpenSC (`PKCS11_LIBRARY`, default `/usr/lib/opensc-pkcs11.so`), adds the issuer from the certificate's AIA, validates against the EU trusted lists and writes `validation-cades/build/pkcs11-probe-{signed.pdf,report.xml}`. Find the signing slot with `pkcs11-tool -L`; type the PIN without echo:
+
+```bash
+read -rs PKCS11_PIN && export PKCS11_PIN
+PKCS11_SLOT=1 ./gradlew --no-daemon :validation-cades:test --tests '*Pkcs11Probe*' --rerun
+unset PKCS11_PIN
+```
+
+A wrong slot or PIN uses up a PIN attempt; three wrong PINs block it.
+
 ## API
 
 Platform routes need `X-Api-Key`; `/api/links/*` and `/health` are public.
@@ -112,7 +124,7 @@ Platform routes need `X-Api-Key`; `/api/links/*` and `/health` are public.
 - [x] EU LOTL trust source, online OCSP/CRL
 - [x] Signature algorithm from the signer's key (RSA, ECDSA)
 - [ ] CSC `oauth2code` redirect, PIN credentials
-- [ ] Positive eFTI status with a trusted-list certificate
+- [x] Positive eFTI status with a trusted-list certificate (Estonian ID card)
 - [ ] Webhooks, OpenAPI description
 
 Out of scope: acting as a QTSP, a full eFTI CMDS, long-term validation (B-LT/B-LTA).
