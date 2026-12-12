@@ -30,6 +30,7 @@ dependencies {
 
     testImplementation(project(":pades"))
     testImplementation(project(":efti"))
+    testImplementation(project(":smartid-provider"))
     testImplementation("org.apache.pdfbox:pdfbox:2.0.37")
     testImplementation(project(":csc-provider"))
     testImplementation("org.bouncycastle:bcpkix-jdk18on:1.86")

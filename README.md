@@ -21,7 +21,7 @@ flowchart LR
 
 ## What works
 
-- **Sign** a PDF as PAdES B-B through any `SigningProvider` with an RSA or ECDSA (P-256, P-384) key; the algorithm follows the signer's certificate. The CSC v1 adapter supports implicit credentials and credentials that need an OTP; `CscOAuthClient` covers CSC v2 providers that redirect the signer (`oauth2code`, e.g. SIGN8), with `PadesSigner.prepare`/`finish` signing in two steps around the redirect.
+- **Sign** a PDF as PAdES B-B through any `SigningProvider` with an RSA or ECDSA (P-256, P-384) key; the algorithm follows the signer's certificate. The CSC v1 adapter supports implicit credentials and credentials that need an OTP; `CscOAuthClient` covers CSC v2 providers that redirect the signer (`oauth2code`, e.g. SIGN8), and `SmartIdClient` signs with Smart-ID (RP API v3), both with `PadesSigner.prepare`/`finish` signing in two steps around the signer's approval.
 - **Authorize** with the signer: a session is `PENDING` until `authorize(session, otp)`, expires, and fails on a rejected OTP.
 - **Bind** the certificate to the expected signer: `SignerIdentity.isBoundTo(name)` compares the CN; the demo refuses to sign on a mismatch.
 - **Ad hoc signers** (demo): a single-use, expiring link plus a 6-digit code, locked after 3 wrong codes.
@@ -57,6 +57,7 @@ AdES and AdESeal use the same pipeline: the certificate decides whether the resu
 | `pades` | PDFBox 2.0.37 signer and `PadesValidator` (CMS extraction, ByteRange check) |
 | `validation-cades` | DSS validation of the detached CMS; the only module with DSS (LGPL) |
 | `csc-provider` | CSC API v1 `SigningProvider`; CSC v2 `oauth2code` client |
+| `smartid-provider` | Smart-ID RP API v3 client (notification flow) |
 | `efti` | eFTI signature status from the verdict |
 | `demo` | Klite + PostgreSQL + Svelte demo |
 
@@ -101,6 +102,14 @@ unset PKCS11_PIN
 
 A wrong slot or PIN uses up a PIN attempt; three wrong PINs block it.
 
+### Probe Smart-ID (SK demo)
+
+`SmartIdDemoTest` runs only when `SMARTID_DEMO=true`. It signs with SK's auto-confirming demo account `PNOEE-40504040001`, validates against SK's test list (`TOTAL_PASSED` / `QESIG`) and the EU lists (`NA`), and writes `validation-cades/build/smartid-demo-{signed.pdf,report.xml}`.
+
+```bash
+SMARTID_DEMO=true ./gradlew --no-daemon :validation-cades:test --tests '*SmartIdDemo*' --rerun
+```
+
 ## API
 
 Platform routes need `X-Api-Key`; `/api/links/*` and `/health` are public.
@@ -123,8 +132,10 @@ Platform routes need `X-Api-Key`; `/api/links/*` and `/health` are public.
 - [x] Organisational seal through the same pipeline (`SignerKind.ORGANISATION`)
 - [x] EU LOTL trust source, online OCSP/CRL
 - [x] Signature algorithm from the signer's key (RSA, ECDSA)
-- [ ] CSC `oauth2code` redirect, PIN credentials
+- [x] CSC `oauth2code` redirect (stub-tested)
 - [x] Positive eFTI status with a trusted-list certificate (Estonian ID card)
+- [x] Smart-ID (SK demo)
+- [ ] PIN credentials, Smart-ID device-link flow
 - [ ] Webhooks, OpenAPI description
 
 Out of scope: acting as a QTSP, a full eFTI CMDS, long-term validation (B-LT/B-LTA).

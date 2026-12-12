@@ -29,6 +29,17 @@ Status: 0.5.0 prototype. Modules and examples: see README.
   credential, dataToSign)`. Keep each `codeVerifier` until its callback;
   `accountId` adds SIGN8's `account_token` (HS256, key SHA-256 of the
   client secret).
+- Smart-ID (RP API v3, notification flow): `SmartIdClient(apiUrl,
+  relyingPartyUuid, relyingPartyName)`, defaults to SK's demo. Call
+  `startCertificateChoice("EE", personalCode)` and poll
+  `certificateChoice(sessionId)` until it is not null; prepare the PDF with
+  its `identity.certificateChain`; `startSigning(certificate, dataToSign,
+  displayText)` returns the verification code to show; poll
+  `signature(sessionId, certificate, dataToSign)` and pass the value to
+  `finish`. Polls wait up to 5 s on Smart-ID's side. A refusal or timeout
+  throws `SmartIdException(endResult)`. The client requires a QUALIFIED
+  certificate and checks the signature against it; signatures are
+  `sha256WithRSAEncryption`.
 - Validate: `PadesValidator` with `DssCmsValidator` (trust anchor)
   or `DssLotlCmsValidator` (EU LOTL). `DssLotlCmsValidator.estonianTestLists()`
   uses SK's test trusted list instead, so Smart-ID demo signatures come out
@@ -52,4 +63,5 @@ Status: 0.5.0 prototype. Modules and examples: see README.
 
 Limits: provider sessions in memory, one OTP authorizes one signature,
 `CscOAuthClient` is checked against stubs only until a SIGN8 UAT account
-exists, PAdES B-B, no eFTI CMDS write.
+exists, `SmartIdClient` only against SK's demo (no TLS pinning, no
+device-link flow), PAdES B-B, no eFTI CMDS write.
