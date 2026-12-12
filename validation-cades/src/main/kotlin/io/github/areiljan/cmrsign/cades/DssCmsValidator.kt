@@ -46,6 +46,7 @@ internal fun validateCms(trustSource: CertificateSource, revocation: RevocationS
             setTrustedCertSources(trustSource)
             ocspSource = revocation.ocsp
             crlSource = revocation.crl
+            aiaSource = revocation.aia
         },
     )
 

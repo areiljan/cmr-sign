@@ -25,7 +25,7 @@ flowchart LR
 - **Authorize** with the signer: a session is `PENDING` until `authorize(session, otp)`, expires, and fails on a rejected OTP.
 - **Bind** the certificate to the expected signer: `SignerIdentity.isBoundTo(name)` compares the CN; the demo refuses to sign on a mismatch.
 - **Ad hoc signers** (demo): a single-use, expiring link plus a 6-digit code, locked after 3 wrong codes.
-- **Validate** with EU DSS 6.5.1 against a fixed trust anchor or the EU LOTL, with online OCSP/CRL:
+- **Validate** with EU DSS 6.5.1 against a fixed trust anchor or the EU LOTL, with online OCSP/CRL and AIA:
 
   | Case | Verdict |
   |---|---|

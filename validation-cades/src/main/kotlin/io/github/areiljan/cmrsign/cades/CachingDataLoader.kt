@@ -5,6 +5,7 @@ import eu.europa.esig.dss.service.http.commons.CommonsDataLoader
 import eu.europa.esig.dss.service.http.commons.OCSPDataLoader
 import eu.europa.esig.dss.service.ocsp.OnlineOCSPSource
 import eu.europa.esig.dss.spi.client.http.DataLoader
+import eu.europa.esig.dss.spi.x509.aia.DefaultAIASource
 import java.security.MessageDigest
 import java.time.Duration
 import java.time.Instant
@@ -65,4 +66,5 @@ internal class CachingDataLoader(
 internal class RevocationSources(ttl: Duration) {
     val ocsp = OnlineOCSPSource(CachingDataLoader(OCSPDataLoader(), ttl))
     val crl = OnlineCRLSource(CachingDataLoader(CommonsDataLoader(), ttl))
+    val aia = DefaultAIASource(CachingDataLoader(CommonsDataLoader(), ttl))
 }

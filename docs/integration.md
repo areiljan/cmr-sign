@@ -30,7 +30,8 @@ Status: 0.5.0 prototype. Modules and examples: see README.
   `accountId` adds SIGN8's `account_token` (HS256, key SHA-256 of the
   client secret).
 - Validate: `PadesValidator` with `DssCmsValidator` (trust anchor)
-  or `DssLotlCmsValidator` (EU LOTL).
+  or `DssLotlCmsValidator` (EU LOTL). Missing intermediates are fetched
+  from the certificate's AIA.
   Both cache OCSP responses and CRLs for 5 minutes by default
   (`revocationCacheTtl`; `Duration.ZERO` disables), so create one validator
   and reuse it.
